@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08080a">
+<title>Pi-Cerro</title>
+<!--
+  Home page for http://pi-cerro.home.arpa/  (lives at /var/www/pi-cerro/index.html on the Pi).
+  To add a site: copy its files to /var/www/pi-cerro/<name>/ and add an <a class="app"> below.
+  Apps that run their own server (like hue-weather) also need a "location" in
+  /etc/nginx/sites-available/pi-cerro.
+-->
+<style>
+/* Always dark: same palette as hue-weather.html and hue-timer.html */
+:root{color-scheme:dark;--bg:#08080a;--card:#141418;--ink:#f2f2f4;--muted:#9a9aa2;--line:#25252c;--accent:#5b8cff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:28px 16px 40px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+.app{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow);transition:transform .08s}
+.app:hover{transform:translateY(-1px);border-color:#34343c}.app:active{transform:scale(.99)}
+.app:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.app{transition:none}.app:hover,.app:active{transform:none}}
+.icon{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:26px}
+.app b{display:block;font-size:17px}.app span{color:var(--muted);font-size:14px}
+.go{margin-left:auto;color:var(--accent);font-size:22px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pi-Cerro</h1>
+  <p class="sub">What’s running on this Raspberry Pi</p>
+
+  <a class="app" href="/hue-weather/">
+    <div class="icon" style="background:radial-gradient(circle at 50% 45%,#7dff95,#00c42b 70%)">💡</div>
+    <div><b>Hue Weather Lamping</b><span>Weather forecast on the entryway Hue lamp</span></div>
+    <div class="go">›</div>
+  </a>
+
+  <a class="app" href="/hue-timer/">
+    <div class="icon" style="background:linear-gradient(135deg,#00d43a,#ffc800 45%,#ff5000 70%,#d00000)">⏱️</div>
+    <div><b>Hue Timer</b><span>Countdown on a Hue lamp: green to red, then a strobe alarm</span></div>
+    <div class="go">›</div>
+  </a>
+
+  <footer>pi-cerro.home.arpa</footer>
+</main>
+</body>
+</html>

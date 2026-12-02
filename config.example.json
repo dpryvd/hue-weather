@@ -1,0 +1,15 @@
+{
+  "bridge_ip": "hue-bridge.home.arpa",
+  "app_key": "",
+  "target": {
+    "type": "light",
+    "name": "Entry desk lamp"
+  },
+  "location": {
+    "zip": "90210"
+  },
+  "window": {
+    "start": "06:30",
+    "end": "12:00"
+  }
+}

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08080a">
+<title>Hue Weather Lamping</title>
+<style>
+/* always dark: the lamp glow reads best on a dark page */
+:root{
+  color-scheme:dark;
+  --bg:#08080a;--card:#141418;--ink:#f2f2f4;--muted:#9a9aa2;--line:#25252c;
+  --accent:#5b8cff;--accent-ink:#fff;--danger:#ff6b6b;--danger-bg:#3a1f22;--ok-bg:#1a2c1f;
+  --field:#1d1d22;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45);
+  --stage:#030304;--glass-off:#4a4b52;--live:#3ccf7a;--preview:#8a8a92;--wet:#7aa5ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:2px 2px 16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.place{color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:12px;
+  font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--field);border:1px solid var(--line);color:var(--preview)}
+.badge i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.badge.live{color:var(--live)}.badge.live i{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.badge.live i{animation:none}}
+.updated{margin-left:auto;color:var(--muted);font-size:13px}
+/* layout */
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:820px){.grid{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start}}
+.col{display:grid;gap:14px;min-width:0}
+.colhead{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 4px -4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+/* lamp stage */
+.lampcard{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:560px){.lampcard{grid-template-columns:210px 1fr;align-items:center}}
+.stage{position:relative;height:230px;border-radius:14px;background:var(--stage);overflow:hidden;display:grid;place-items:center}
+.glow{position:absolute;width:190px;height:190px;left:50%;top:44%;transform:translate(-50%,-50%);border-radius:50%;
+  background:#000;filter:blur(34px);opacity:0;pointer-events:none}
+.stage svg{position:relative;width:118px;height:auto;overflow:visible}
+.now{font-size:18px;font-weight:650;margin:0 0 6px;line-height:1.3}
+.explain{color:var(--muted);margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:650}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:-1px;margin-right:4px;border:1px solid rgba(0,0,0,.15)}
+/* stats + hourly */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:22px;font-weight:700;letter-spacing:-.01em}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hours{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin}
+.hr{flex:none;width:58px;text-align:center;border-radius:12px;padding:8px 4px;background:var(--field);border:1px solid var(--line)}
+.hr .h{font-size:12px;color:var(--muted)}.hr .i{font-size:20px;line-height:1.5}.hr .t{font-weight:700}
+.hr .p{font-size:12px;color:var(--muted)}.hr.wet{border-color:var(--wet)}.hr.wet .p{color:var(--wet);font-weight:700}
+.sched{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.sched dt{color:var(--muted)}.sched dd{margin:0;font-weight:550}
+/* controls */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row+.row{margin-top:12px}
+.lbl{color:var(--muted);font-size:14px}
+button{font:inherit;font-weight:650;font-size:15px;border-radius:10px;padding:10px 16px;cursor:pointer;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);transition:transform .05s,filter .15s}
+button:hover{filter:brightness(.97)}button:active{transform:scale(.98)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.danger{background:var(--danger-bg);border-color:transparent;color:var(--danger)}
+button.wide{width:100%}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+input[type=number]{width:5.2em}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+#out{border-radius:12px;padding:12px 14px;background:var(--ok-bg);display:none}
+#out.show{display:block}#out.err{background:var(--danger-bg)}
+#tokbox{display:none;border-color:var(--danger)}
+.card.needs{border-color:var(--danger)}
+input.zip{width:7.5em;letter-spacing:.04em}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--field);padding:1px 5px;border-radius:5px}
+details{color:var(--muted);font-size:13px}summary{cursor:pointer;padding:4px 2px}
+pre{background:#111;color:#ddd;border-radius:10px;padding:12px;white-space:pre-wrap;font-size:12px;overflow:auto;max-height:320px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Hue Weather Lamping</h1>
+    <span class="place" id="place"></span>
+    <span class="badge" id="badge"><i></i><span id="badgetxt">Connecting</span></span>
+    <span class="updated" id="updated"></span>
+  </header>
+
+  <section class="card" id="tokbox" style="margin-bottom:14px">
+    <h2>Sign in</h2>
+    <p style="margin:0 0 10px">Enter the control token. It's in <code>/opt/hue-weather/control.token</code> on the Pi.</p>
+    <div class="row">
+      <input id="tokin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token" style="flex:1;min-width:12em">
+      <button class="primary" onclick="saveTok()">Save</button>
+    </div>
+    <p id="tokmsg" style="margin:8px 0 0;color:var(--danger)"></p>
+  </section>
+
+  <div class="grid">
+    <!-- ======================= STATUS ======================= -->
+    <div class="col">
+      <div class="colhead">Status</div>
+
+      <section class="card lampcard">
+        <div class="stage" aria-label="Animated model of the lamp">
+          <div class="glow" id="glow"></div>
+          <svg viewBox="0 0 120 170" aria-hidden="true">
+            <defs>
+              <radialGradient id="shine" cx="38%" cy="30%" r="60%">
+                <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+                <stop offset=".45" stop-color="#fff" stop-opacity=".08"/>
+                <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <path id="glass" fill="#4a4b52" d="M60 6C30 6 8 28 8 57c0 19 9 31 19 42 7 8 10 14 10 22h46c0-8 3-14 10-22 10-11 19-23 19-42C112 28 90 6 60 6Z"/>
+            <path fill="url(#shine)" d="M60 6C30 6 8 28 8 57c0 19 9 31 19 42 7 8 10 14 10 22h46c0-8 3-14 10-22 10-11 19-23 19-42C112 28 90 6 60 6Z"/>
+            <rect x="37" y="123" width="46" height="9" rx="3" fill="#9a9ca3"/>
+            <rect x="39" y="133" width="42" height="8" rx="3" fill="#85878e"/>
+            <rect x="41" y="142" width="38" height="8" rx="3" fill="#9a9ca3"/>
+            <path d="M47 151h26l-6 11h-14Z" fill="#6c6e75"/>
+          </svg>
+        </div>
+        <div>
+          <p class="now" id="lamp">Checking the lamp…</p>
+          <p class="explain" id="explain">Loading today’s forecast…</p>
+          <div class="legend" id="legend"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Today’s forecast</h2>
+        <div class="stats" id="stats"></div>
+        <div class="hours" id="hours"></div>
+      </section>
+
+      <section class="card">
+        <h2>Schedule</h2>
+        <dl class="sched">
+          <dt>Morning run</dt><dd id="s-window">…</dd>
+          <dt>Service</dt><dd id="s-daemon">…</dd>
+          <dt>Right now</dt><dd id="s-now">…</dd>
+        </dl>
+      </section>
+    </div>
+
+    <!-- ======================= CONTROLS ======================= -->
+    <div class="col">
+      <div class="colhead">Controls</div>
+      <div id="out" role="status"></div>
+
+      <section class="card">
+        <h2>Show the forecast</h2>
+        <div class="row">
+          <label class="lbl" for="until">Until</label>
+          <input id="until" type="time" value="19:00">
+          <button class="primary" onclick="call('POST','run',{until:until.value})">Run</button>
+        </div>
+        <div class="row">
+          <button onclick="call('POST','run',{minutes:minsToMidnight()})">Until midnight</button>
+          <button class="danger" onclick="call('POST','stop')">Stop</button>
+        </div>
+        <p class="hint">Uses live weather, refreshed every 30 minutes. Stop puts the lamp back the way it was.</p>
+      </section>
+
+      <section class="card">
+        <h2>Try an effect</h2>
+        <div class="row">
+          <select id="fx" aria-label="Effect">
+            <option value="sunny">Sunny</option><option value="cloudy">Cloudy</option>
+            <option value="rain">Rain</option><option value="snow">Snow</option>
+            <option value="freezing">Freezing rain</option><option value="thunder">Thunderstorm</option>
+          </select>
+          <label class="lbl" for="t">at</label>
+          <input id="t" type="number" value="40" step="1"><span class="lbl">°F</span>
+        </div>
+        <div class="row"><button class="wide" onclick="call('POST','demo',{effect:fx.value,temp:+t.value})">Play for 20 seconds</button></div>
+      </section>
+
+      <section class="card">
+        <h2>Forecast</h2>
+        <button class="wide" onclick="loadPreview(true)">Refresh forecast now</button>
+        <p class="hint">The page also refreshes the forecast every 10 minutes and the status every 15 seconds.</p>
+      </section>
+
+      <section class="card" id="loccard">
+        <h2>Location</h2>
+        <div class="row">
+          <label class="lbl" for="zip">Zip code</label>
+          <input id="zip" class="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10"
+                 spellcheck="false" placeholder="e.g. 90210">
+          <button class="primary" onclick="saveZip()">Save</button>
+        </div>
+        <p class="hint" id="ziphint">The forecast, and the clock for the morning run, follow this place. Saving looks the zip up, then restarts the morning service.</p>
+      </section>
+
+      <details><summary>Technical details</summary><pre id="raw">(nothing yet)</pre></details>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ---------- names ---------- */
+const COLORS={'#ff0080':'magenta','#c000ff':'purple','#0030ff':'blue','#00d0ff':'cyan',
+ '#00ff30':'green','#ffc800':'yellow','#ff5000':'orange','#ff0000':'red'};
+const FX={thunder:'lightning flashes',freezing:'a fast white and blue flicker',snow:'a white pulse',
+ rain:'a blue pulse',cloudy:'a dim gray pulse',sunny:'a yellow pulse'};
+const FXWHY={thunder:'thunderstorms',freezing:'freezing rain or ice',snow:'snow',rain:'rain',cloudy:'clouds',sunny:'sun'};
+const FXSHORT={thunder:'Thunderstorm',freezing:'Freezing rain',snow:'Snow',rain:'Rain',cloudy:'Cloudy',sunny:'Sunny'};
+const $=id=>document.getElementById(id);
+function t12(s){if(!s)return '';const [h,m]=s.split(':').map(Number);return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm')}
+function h12(h){return ((h%12)||12)+(h<12?'a':'p')}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function dot(hex){return '<span class="dot" style="background:'+esc(hex)+'"></span>'}
+function deg(x){return x==null?'–':Math.round(x)+'°'}
+function bandText(b){return (b.label||'').replace(' (',', ').replace(')','')}
+function wxIcon(c){if(c>=95)return '⛈️';if([56,57,66,67].includes(c))return '🧊';if((c>=71&&c<=77)||c===85||c===86)return '🌨️';
+ if(c>=80)return '🌦️';if(c>=51)return '🌧️';if(c===45||c===48)return '🌫️';if(c===3)return '☁️';if(c===2)return '⛅';return '☀️'}
+
+/* ---------- lamp model: replays the exact recipe the real lamp runs ---------- */
+const lampSim=(()=>{
+ const glass=$('glass'),glow=$('glow');let gen=0,recipe=null;
+ const hex2rgb=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+ const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
+ const OFF=hex2rgb('#4a4b52');
+ function show(color,bri,ms){            // color null = off; bri 0-100; ms = bulb transition time
+  const d=Math.max(0,ms||0)+'ms';
+  glass.style.transition='fill '+d+' linear';glow.style.transition='background-color '+d+' linear, opacity '+d+' linear';
+  if(!color||bri<=0){glass.style.fill=mix(OFF,OFF,0);glow.style.opacity=0;return}
+  const c=hex2rgb(color),b=Math.min(100,bri)/100;
+  glass.style.fill=mix(OFF,c,0.35+0.65*b);
+  glow.style.backgroundColor=color;glow.style.opacity=(0.12+0.78*b).toFixed(3);
+ }
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ async function loop(my){
+  const r=recipe,base=r.base;
+  show(base.color,base.brightness,600);await sleep(800);
+  while(my===gen){
+   if(!r.steps.length){await sleep(1000);continue}
+   for(const s of r.steps){                       // Runner.play(): one pass of the effect
+    if(my!==gen)return;
+    const [col,bri,hold,fade=0]=s;
+    if(col==='off')show(null,0,fade);
+    else if(col==='base')show(base.color,base.brightness,fade);
+    else show(col,bri,fade);
+    const j=r.jitter||0;await sleep(hold*(1+(Math.random()*2-1)*j));
+   }
+   if(my!==gen)return;
+   show(base.color,base.brightness,r.return_ms);   // back to the temperature color
+   await sleep(r.hold_s*1000);                      // and hold it
+  }
+ }
+ function play(r){const key=JSON.stringify(r);if(recipe&&JSON.stringify(recipe)===key)return;recipe=r;gen++;loop(gen)}
+ function off(){recipe=null;gen++;show(null,0,800)}
+ return {play,off};
+})();
+
+/* ---------- state ---------- */
+let STATUS=null,PREVIEW=null,ZIPDIRTY=false;
+function render(){
+ const st=STATUS,pv=PREVIEW;
+ if(pv&&pv.error){
+  $('explain').textContent=pv.need_zip?'No location yet. Enter your zip code under Location to get the forecast.'
+   :'Couldn’t load the forecast: '+pv.error;
+ }
+ $('loccard').classList.toggle('needs',!!(pv&&pv.need_zip));
+ if(pv&&pv.need_zip&&$('out').nextElementSibling!==$('loccard'))$('out').after($('loccard'));   // first thing in Controls
+ if(pv&&!pv.error){
+  $('place').textContent=pv.place||'';
+  if(pv.zip&&!ZIPDIRTY&&document.activeElement!==$('zip'))$('zip').value=pv.zip;
+  const up=new Date(pv.updated);$('updated').textContent='Forecast updated '+up.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  const thr=pv.precip_threshold_pct||40;
+  const stats=[['High',deg(pv.high)],['Low',deg(pv.low)],['Rain/snow',Math.round(pv.precip_max_pct||0)+'%'],
+   ['Clouds',pv.cloud_mean_pct==null?'–':Math.round(pv.cloud_mean_pct)+'%']];
+  $('stats').innerHTML=stats.map(([k,v])=>'<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>').join('');
+  $('hours').innerHTML=(pv.hours||[]).map(h=>'<div class="hr'+(h.pop>=thr?' wet':'')+'" title="'+esc(h.desc)+'"><div class="h">'+h12(h.hour)
+   +'</div><div class="i">'+wxIcon(h.code)+'</div><div class="t">'+deg(h.temp)+'</div><div class="p">'+Math.round(h.pop)+'%</div></div>').join('')
+   ||'<span class="hint">No hours left in today’s outlook.</span>';
+ }
+ // which recipe is the real lamp running (or would run)?
+ // demo playing > the running loop's own last decision > today's forecast (lamp idle)
+ const demo=st&&st.demo_recipe, liveR=st&&st.live_recipe, r=demo||liveR||(pv&&!pv.error?pv.recipe:null);
+ const live=st?st.live:null;
+ if(r)lampSim.play(r);
+ if(r){
+  const hex=(r.base.color||'').toLowerCase(),name=COLORS[hex]||hex,dim=r.base.brightness<(r.brightness||0);
+  $('explain').innerHTML=(demo?'Demo: ':'')+'<b>'+esc(name)+'</b> for '+(demo?deg(r.temp)+' ('+esc(bandText(r.band))+')'
+   :'today’s '+(pv&&pv.temp_basis&&pv.temp_basis!=='high'?pv.temp_basis:'high')+' of '+deg(r.temp))
+   +(r.kind?', with '+esc(FX[r.kind])+' for '+esc(FXWHY[r.kind])+'.':'.')
+   +(dim?' The base color is dimmed so the '+esc(r.kind)+' pulse stays visible against it.':'')
+   +(liveR&&!demo&&pv&&pv.recipe&&pv.recipe.base.color!==liveR.base.color
+     ?' <i>The newest forecast says '+esc(COLORS[pv.recipe.base.color]||pv.recipe.base.color)+'; the lamp switches at its next 30-minute refresh.</i>':'');
+  $('legend').innerHTML='<span class="chip">Color '+dot(hex)+'<b>'+esc(bandText(r.band))+'</b></span>'
+   +(r.kind?'<span class="chip">Effect <b>'+esc(FXSHORT[r.kind])+'</b></span>':'')
+   +'<span class="chip">Brightness <b>'+Math.round(r.base.brightness)+'%</b></span>';
+ }
+ if(st){
+  $('lamp').textContent=st.lamp||'';
+  const b=$('badge');b.classList.toggle('live',!!live);
+  $('badgetxt').textContent=live==='demo'?'Live · demo':live?'Live':'Preview';
+  b.title=live?'The real lamp is doing what the model shows':'The lamp is idle; the model shows what it would do';
+  const [ws,we]=(st.window||'').split(' ')[0].split('-');
+  $('s-window').textContent='Every day, '+t12(ws)+' – '+t12(we);
+  $('s-daemon').textContent=st.daemon==='active'?'On':'Off (no morning run)';
+  $('s-now').textContent=live==='window'?'Morning run in progress':live==='run'?'Extra run in progress':live==='demo'?'Demo playing':'Idle';
+ }
+}
+
+/* ---------- API ---------- */
+function tok(){try{return (localStorage.getItem('hueTok')||'').trim()}catch(e){return ''}}
+function askTok(msg){$('tokbox').style.display='block';$('tokmsg').textContent=msg||'';$('lamp').textContent='Enter the token to continue.';$('tokin').focus()}
+function saveTok(){const k=$('tokin').value.trim();if(!k){$('tokmsg').textContent='Paste the token first.';return}
+ try{localStorage.setItem('hueTok',k)}catch(e){}$('tokin').value='';$('tokbox').style.display='none';boot()}
+$('tokin').addEventListener('keydown',e=>{if(e.key==='Enter')saveTok()});
+function minsToMidnight(){const n=new Date();return Math.max(1,Math.floor((new Date(n).setHours(23,59,0,0)-n)/60000))}
+async function api(m,p,b){
+ const r=await fetch('api/'+p,{method:m,headers:{'X-Token':tok(),'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ if(r.status===401){try{localStorage.removeItem('hueTok')}catch(e){}askTok('That token was not accepted. Try again.');throw new Error('token')}
+ const j=await r.json();$('raw').textContent=p+':\n'+JSON.stringify(j,null,2);return j}
+async function loadStatus(){if(!tok())return;try{STATUS=await api('GET','status');render()}catch(e){}}
+async function loadPreview(user){if(!tok())return;
+ if(user)note('Refreshing the forecast…');
+ try{PREVIEW=await api('GET','preview');render();if(user)note(PREVIEW.error?'Couldn’t load the forecast: '+esc(PREVIEW.error):'Forecast refreshed.',!!PREVIEW.error)}
+ catch(e){if(user&&e.message!=='token')note('Couldn’t reach the Pi: '+esc(e),true)}}
+function note(html,err){const o=$('out');o.className='show'+(err?' err':'');o.innerHTML=html}
+
+function say(p,j){
+ if(j.error)return 'Couldn’t do that: '+esc(j.error);
+ if((p==='run'||p==='demo')&&j.started&&j.started.running===false&&j.started.exit_code){const tail=j.started.log_tail||[];
+  return 'It started but stopped right away. Last message: '+esc(tail[tail.length-1]||'(none)')}
+ if(p==='run'){const s=j.started||{};return 'Started. The lamp will show today’s forecast'+(s.until?' until <b>'+t12(s.until)+'</b>':'')+'.'}
+ if(p==='demo')return 'Playing <b>'+esc(FXSHORT[fx.value]||fx.value)+'</b> over the '+esc(t.value)+'° color for 20 seconds.';
+ if(p==='stop')return j.stopped?'Stopped. The lamp is back to how it was before.':'Nothing was running, so there was nothing to stop.';
+ return ''}
+async function call(m,p,b){
+ if(!tok()){askTok();return}
+ note('Working…');
+ try{const j=await api(m,p,b);note(say(p,j),!!j.error);setTimeout(loadStatus,1200);
+  if(p==='demo'&&!j.error)setTimeout(loadStatus,22000)}
+ catch(e){if(e.message!=='token')note('Couldn’t reach the Pi: '+esc(e),true)}}
+
+async function saveZip(){
+ if(!tok()){askTok();return}
+ const z=$('zip').value.trim();
+ if(!z){note('Type a zip code first.',true);$('zip').focus();return}
+ note('Looking up '+esc(z)+'…');
+ try{const j=await api('POST','location',{zip:z});
+  if(j.error){note('Couldn’t use that zip code: '+esc(j.error),true);return}
+  const l=j.location||{};ZIPDIRTY=false;
+  note('Saved. The forecast is now for <b>'+esc(l.name||z)+'</b>'+(l.timezone?' ('+esc(l.timezone)+')':'')+'.'
+   +(j.daemon_restart_ok===false?' The morning service didn’t restart: '+esc(j.output||'unknown error'):''));
+  await loadPreview(false);loadStatus()}
+ catch(e){if(e.message!=='token')note('Couldn’t reach the Pi: '+esc(e),true)}}
+$('zip').addEventListener('input',()=>{ZIPDIRTY=true});
+$('zip').addEventListener('keydown',e=>{if(e.key==='Enter')saveZip()});
+
+async function boot(){if(!tok()){askTok();return}await loadStatus();await loadPreview(false)}
+boot();setInterval(loadStatus,15000);setInterval(()=>loadPreview(false),10*60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# secrets and per-install state
+config.json
+control.token
+setup_control.sh
+location_cache.json
+JOB.log
+*.bak-*
+*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
